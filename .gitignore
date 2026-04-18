@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.env
+*.log
+
+# Database
+pgdata/
+data/
+
+# Frontend build
+packages/frontend/dist/
+
+# Playwright
+test-results/
+packages/frontend/test-results/
+packages/frontend/playwright-report/

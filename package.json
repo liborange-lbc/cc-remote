@@ -1,0 +1,27 @@
+{
+  "name": "ccremote",
+  "version": "2.0.0",
+  "description": "Multi-agent bridge service between Feishu bots and Claude Code",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @ccremote/server",
+    "build": "npm run build -w @ccremote/shared && npm run build -w @ccremote/server",
+    "start": "npm run start -w @ccremote/server",
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "npm run test -w @ccremote/server",
+    "test:unit:watch": "npm run test:watch -w @ccremote/server",
+    "test:e2e": "npm run test:e2e -w @ccremote/frontend",
+    "test:all": "npm run test:unit && npm run test:e2e",
+    "dev:frontend": "npm run dev -w @ccremote/frontend",
+    "build:frontend": "npm run build -w @ccremote/frontend",
+    "db:generate": "npm run db:generate -w @ccremote/server",
+    "db:migrate": "npm run db:migrate -w @ccremote/server"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
