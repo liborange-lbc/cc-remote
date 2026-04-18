@@ -56,6 +56,20 @@ export const statsApi = {
   stats: () => request<any>("/stats"),
 };
 
+// Chat / Messages
+export const chatApi = {
+  sessions: (agentId: string, params?: Record<string, string>) => {
+    const query = params ? `?${new URLSearchParams(params)}` : "";
+    return request<any[]>(`/chat/${agentId}/sessions${query}`);
+  },
+  sessionMessages: (agentId: string, sessionId: string) =>
+    request<any[]>(`/chat/${agentId}/sessions/${sessionId}/messages`),
+  messages: (agentId: string, params?: Record<string, string>) => {
+    const query = params ? `?${new URLSearchParams(params)}` : "";
+    return request<any[]>(`/chat/${agentId}/messages${query}`);
+  },
+};
+
 // Data Management
 export const dataApi = {
   tables: () => request<any[]>("/data/tables"),

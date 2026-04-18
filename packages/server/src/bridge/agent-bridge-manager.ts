@@ -1,4 +1,3 @@
-import * as Lark from "@larksuiteoapi/node-sdk";
 import { ClaudeClient } from "./claude-client.js";
 import { FeishuClient } from "./feishu-client.js";
 import { MessageHandler } from "./message-handler.js";
@@ -6,6 +5,7 @@ import { ReactionManager } from "./reaction-manager.js";
 import { SessionManager } from "./session-manager.js";
 import { createLogger } from "./utils.js";
 import type { AgentRow } from "../repositories/agent-repository.js";
+import { MessageRepository } from "../repositories/message-repository.js";
 
 const log = createLogger("AgentBridgeManager");
 
@@ -67,7 +67,11 @@ export class AgentBridgeManager {
     );
 
     const reactions = new ReactionManager(feishu.apiClient);
-    handler = new MessageHandler(feishu, claude, sessions, reactions);
+    const messageRepo = new MessageRepository();
+    handler = new MessageHandler(feishu, claude, sessions, reactions, {
+      agentId: agent.id,
+      messageRepo,
+    });
 
     sessions.start();
 

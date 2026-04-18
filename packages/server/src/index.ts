@@ -11,6 +11,7 @@ import { initDatabase } from "./db/init.js";
 import { AgentRepository } from "./repositories/agent-repository.js";
 import { TaskRepository } from "./repositories/task-repository.js";
 import { ExecutionRepository } from "./repositories/execution-repository.js";
+import { MessageRepository } from "./repositories/message-repository.js";
 import { AgentService } from "./services/agent-service.js";
 import { TaskService } from "./services/task-service.js";
 import { SchedulerService } from "./services/scheduler-service.js";
@@ -39,6 +40,7 @@ async function main(): Promise<void> {
   const agentRepo = new AgentRepository();
   const taskRepo = new TaskRepository();
   const executionRepo = new ExecutionRepository();
+  const messageRepo = new MessageRepository();
 
   // Services
   const agentService = new AgentService(agentRepo, bridgeManager);
@@ -52,6 +54,7 @@ async function main(): Promise<void> {
     agentRepo,
     taskRepo,
     executionRepo,
+    messageRepo,
     bridgeManager,
   });
 

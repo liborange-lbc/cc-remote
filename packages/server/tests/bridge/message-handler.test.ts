@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { MessageHandler } from "../../src/bridge/message-handler.js";
 import type { ClaudeClient, ClaudeResponse } from "../../src/bridge/claude-client.js";
 import type { FeishuClient, FeishuMessage } from "../../src/bridge/feishu-client.js";
+import type { MessageRepository } from "../../src/repositories/message-repository.js";
 import { SessionManager } from "../../src/bridge/session-manager.js";
 
 function createMockFeishu(): FeishuClient & { sendMessage: ReturnType<typeof vi.fn> } {
@@ -18,6 +19,17 @@ function createMockClaude(): ClaudeClient & { sendMessage: ReturnType<typeof vi.
       sessionId: "test-session-id",
       costUsd: 0.01,
     } satisfies ClaudeResponse),
+  } as any;
+}
+
+function createMockMessageRepo(): MessageRepository & { create: ReturnType<typeof vi.fn> } {
+  return {
+    create: vi.fn().mockResolvedValue({ id: "msg-id-001" }),
+    findByAgent: vi.fn().mockResolvedValue([]),
+    findSessionsByAgent: vi.fn().mockResolvedValue([]),
+    findBySession: vi.fn().mockResolvedValue([]),
+    countByAgent: vi.fn().mockResolvedValue(0),
+    countSessionsByAgent: vi.fn().mockResolvedValue(0),
   } as any;
 }
 
@@ -203,6 +215,59 @@ describe("MessageHandler", () => {
 
       expect(claude.sendMessage).not.toHaveBeenCalled();
       expect(feishu.sendMessage).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("message persistence", () => {
+    let messageRepo: ReturnType<typeof createMockMessageRepo>;
+    let persistHandler: MessageHandler;
+
+    beforeEach(() => {
+      messageRepo = createMockMessageRepo();
+      persistHandler = new MessageHandler(feishu, claude, sessions, undefined, {
+        agentId: "agent-001",
+        messageRepo,
+      });
+    });
+
+    it("should save user and assistant messages", async () => {
+      await persistHandler.handle(createMessage());
+      await new Promise((r) => setTimeout(r, 50));
+
+      expect(messageRepo.create).toHaveBeenCalledTimes(2);
+
+      // First call: user message
+      const userCall = messageRepo.create.mock.calls[0][0];
+      expect(userCall.role).toBe("user");
+      expect(userCall.content).toBe("hello");
+      expect(userCall.agentId).toBe("agent-001");
+
+      // Second call: assistant message
+      const assistantCall = messageRepo.create.mock.calls[1][0];
+      expect(assistantCall.role).toBe("assistant");
+      expect(assistantCall.content).toBe("Hello from Claude!");
+      expect(assistantCall.costUsdMicro).toBe(10000); // 0.01 * 1_000_000
+    });
+
+    it("should not save messages when no agentId/repo provided", async () => {
+      // Default handler has no agentId/repo
+      await handler.handle(createMessage());
+      await new Promise((r) => setTimeout(r, 50));
+
+      expect(messageRepo.create).not.toHaveBeenCalled();
+    });
+
+    it("should not crash if message save fails", async () => {
+      messageRepo.create.mockRejectedValueOnce(new Error("DB error"));
+
+      await persistHandler.handle(createMessage());
+      await new Promise((r) => setTimeout(r, 50));
+
+      // Should still send response despite save failure
+      expect(feishu.sendMessage).toHaveBeenCalledWith(
+        "chat_001",
+        "Hello from Claude!",
+      );
     });
   });
 });

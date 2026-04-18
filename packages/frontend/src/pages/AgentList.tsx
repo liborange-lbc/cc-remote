@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Plus, Bot, RefreshCw, Trash2 } from "lucide-react";
+import { Plus, Bot, RefreshCw, Trash2, MessageSquare } from "lucide-react";
 import { Card } from "../components/shared/Card";
 import { StatusBadge } from "../components/shared/StatusBadge";
 import { useAgents, useDeleteAgent, useRestartAgent } from "../hooks/useAgents";
@@ -57,6 +57,13 @@ export function AgentList() {
                   className="flex-1 text-center px-3 py-1.5 text-xs font-mono bg-white/5 hover:bg-white/10 rounded transition-colors"
                 >
                   Edit
+                </Link>
+                <Link
+                  to={`/agents/${agent.id}/chat`}
+                  className="px-3 py-1.5 text-xs font-mono text-neon-purple hover:bg-neon-purple/10 rounded transition-colors"
+                  title="Chat History"
+                >
+                  <MessageSquare className="w-3.5 h-3.5" />
                 </Link>
                 <button
                   onClick={() => restartAgent.mutate(agent.id)}

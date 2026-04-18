@@ -2,6 +2,7 @@ import type { ClaudeClient } from "./claude-client.js";
 import type { FeishuClient, FeishuMessage } from "./feishu-client.js";
 import type { ReactionManager } from "./reaction-manager.js";
 import type { SessionManager } from "./session-manager.js";
+import type { MessageRepository } from "../repositories/message-repository.js";
 import {
   createLogger,
   extractTextFromContent,
@@ -19,11 +20,18 @@ const HELP_TEXT = `CCRemote - 飞书 × Claude Code 桥接机器人
 
 直接发送文本消息即可与 Claude Code 对话。`;
 
+export interface MessageHandlerOptions {
+  readonly agentId?: string;
+  readonly messageRepo?: MessageRepository;
+}
+
 export class MessageHandler {
   private readonly feishu: FeishuClient;
   private readonly claude: ClaudeClient;
   private readonly sessions: SessionManager;
   private readonly reactions: ReactionManager | null;
+  private readonly agentId: string | null;
+  private readonly messageRepo: MessageRepository | null;
   // Queue for messages per user to avoid concurrent processing
   private readonly messageQueues = new Map<string, Promise<void>>();
 
@@ -32,11 +40,14 @@ export class MessageHandler {
     claude: ClaudeClient,
     sessions: SessionManager,
     reactions?: ReactionManager,
+    options?: MessageHandlerOptions,
   ) {
     this.feishu = feishu;
     this.claude = claude;
     this.sessions = sessions;
     this.reactions = reactions ?? null;
+    this.agentId = options?.agentId ?? null;
+    this.messageRepo = options?.messageRepo ?? null;
   }
 
   /**
@@ -95,6 +106,24 @@ export class MessageHandler {
 
       // Update session
       this.sessions.set(openId, response.sessionId, chatId);
+
+      // Persist messages
+      await this.saveMessage({
+        role: "user",
+        content: text,
+        sessionId: response.sessionId,
+        openId,
+        chatId,
+        messageId: message.messageId,
+      });
+      await this.saveMessage({
+        role: "assistant",
+        content: response.text,
+        sessionId: response.sessionId,
+        openId,
+        chatId,
+        costUsdMicro: Math.round(response.costUsd * 1_000_000),
+      });
 
       // Send response
       await this.feishu.sendMessage(chatId, response.text);
@@ -163,6 +192,32 @@ export class MessageHandler {
           chatId,
           `未知指令: /${command}\n发送 /help 查看可用指令。`,
         );
+    }
+  }
+
+  private async saveMessage(data: {
+    role: "user" | "assistant";
+    content: string;
+    sessionId: string;
+    openId: string;
+    chatId: string;
+    messageId?: string;
+    costUsdMicro?: number;
+  }): Promise<void> {
+    if (!this.agentId || !this.messageRepo) return;
+    try {
+      await this.messageRepo.create({
+        agentId: this.agentId,
+        sessionId: data.sessionId,
+        role: data.role,
+        content: data.content,
+        openId: data.openId,
+        chatId: data.chatId,
+        messageId: data.messageId ?? null,
+        costUsdMicro: data.costUsdMicro ?? null,
+      });
+    } catch (error) {
+      log.error("Failed to save message:", error);
     }
   }
 }

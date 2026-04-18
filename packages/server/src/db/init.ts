@@ -34,6 +34,22 @@ CREATE TABLE IF NOT EXISTS scheduled_tasks (
   updated_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS messages (
+  id TEXT PRIMARY KEY,
+  agent_id TEXT NOT NULL REFERENCES agents(id) ON DELETE CASCADE,
+  session_id TEXT NOT NULL,
+  role TEXT NOT NULL,
+  content TEXT NOT NULL,
+  open_id TEXT,
+  chat_id TEXT,
+  message_id TEXT,
+  cost_usd_micro INTEGER,
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_messages_agent_session ON messages(agent_id, session_id);
+CREATE INDEX IF NOT EXISTS idx_messages_agent_created ON messages(agent_id, created_at);
+
 CREATE TABLE IF NOT EXISTS task_executions (
   id TEXT PRIMARY KEY,
   task_id TEXT NOT NULL REFERENCES scheduled_tasks(id) ON DELETE CASCADE,

@@ -5,6 +5,7 @@ import { createTaskRoutes } from "./routes/tasks.js";
 import { createExecutionRoutes } from "./routes/executions.js";
 import { createHealthRoutes } from "./routes/health.js";
 import { createDataRoutes } from "./routes/data.js";
+import { createMessageRoutes } from "./routes/messages.js";
 import {
   errorHandler,
   notFoundHandler,
@@ -15,6 +16,7 @@ import type { TaskService } from "../services/task-service.js";
 import type { ExecutionRepository } from "../repositories/execution-repository.js";
 import type { AgentRepository } from "../repositories/agent-repository.js";
 import type { TaskRepository } from "../repositories/task-repository.js";
+import type { MessageRepository } from "../repositories/message-repository.js";
 import type { AgentBridgeManager } from "../bridge/agent-bridge-manager.js";
 
 export interface RouterDependencies {
@@ -23,6 +25,7 @@ export interface RouterDependencies {
   readonly agentRepo: AgentRepository;
   readonly taskRepo: TaskRepository;
   readonly executionRepo: ExecutionRepository;
+  readonly messageRepo: MessageRepository;
   readonly bridgeManager: AgentBridgeManager;
 }
 
@@ -39,6 +42,7 @@ export function createApp(deps: RouterDependencies): express.Express {
   app.use("/api/tasks", createTaskRoutes(deps.taskService));
   app.use("/api/executions", createExecutionRoutes(deps.executionRepo));
   app.use("/api/data", createDataRoutes());
+  app.use("/api/chat", createMessageRoutes(deps.messageRepo));
   app.use(
     "/api",
     createHealthRoutes(

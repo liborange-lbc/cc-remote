@@ -41,6 +41,25 @@ export const scheduledTasks = sqliteTable("scheduled_tasks", {
     .$defaultFn(() => new Date().toISOString()),
 });
 
+export const messages = sqliteTable("messages", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  agentId: text("agent_id")
+    .notNull()
+    .references(() => agents.id, { onDelete: "cascade" }),
+  sessionId: text("session_id").notNull(),
+  role: text("role", { enum: ["user", "assistant"] }).notNull(),
+  content: text("content").notNull(),
+  openId: text("open_id"),
+  chatId: text("chat_id"),
+  messageId: text("message_id"),
+  costUsdMicro: integer("cost_usd_micro"),
+  createdAt: text("created_at")
+    .notNull()
+    .$defaultFn(() => new Date().toISOString()),
+});
+
 export const taskExecutions = sqliteTable("task_executions", {
   id: text("id")
     .primaryKey()
